@@ -115,16 +115,3 @@ Alert threshold       : 3 attempts
 * **IPv4 Only:** The current regular expression matches IPv4 source addresses only; IPv6 addresses are not captured.
 * **No Time-Windowing:** Attempt counts are aggregated across the entire input file rather than within a sliding time window.
 * **Read-Only Scope:** LogGuard strictly performs passive analysis and does not execute active response measures (such as modifying `iptables`, `nftables`, or `ufw` rules).
-
-
-
-## Comparison with Similar Tools
-
-| Tool | Primary Function | Active Blocking | Operational Footprint |
-| --- | --- | --- | --- |
-| **LogGuard** | Passive SSH log triage and JSON reporting | No | Single Python script, zero dependencies |
-| **Fail2Ban** | Automated intrusion prevention across services | Yes | Background daemon, requires root privileges |
-| **CrowdSec** | Collaborative threat detection and blocking | Yes | Daemon with bouncers and community feeds |
-| **SSHGuard** | Lightweight brute-force mitigation | Yes | Compiled C binary, daemon mode |
-| **Logwatch** | General system-wide log digest reporting | No | Scheduled reporter across multiple services |
-| **Wazuh / OSSEC** | Enterprise HIDS and SIEM platform | Yes | Full agent/manager infrastructure |
