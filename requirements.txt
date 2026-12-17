@@ -1,0 +1,5 @@
+# LogGuard has no external runtime dependencies.
+# It uses only the Python 3.7+ standard library (argparse, collections, json, pathlib, re).
+
+# Optional development dependencies (uncomment if needed):
+# pytest>=8.0.0
