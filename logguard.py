@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 failedSshPattern = re.compile(
-    r"Failed password for (?:invalid user )?(?P<user>\S+) from (?P<ip>\d{1,3}(?:\.\d{1,3}){3})"
+    r"Failed (?:password|keyboard-interactive(?:/pam)?) for (?:invalid user )?(?P<user>\S+) from (?P<ip>\d{1,3}(?:\.\d{1,3}){3})"
 )
 
 
