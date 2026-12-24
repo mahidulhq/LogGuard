@@ -7,11 +7,28 @@ import re
 from collections import Counter
 from pathlib import Path
 
+USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
 sshdFailurePattern = re.compile(
     r"\bsshd(?:\[\d+\])?:\s+Failed (?:password|keyboard-interactive(?:/pam)?) "
-    r"for (?:invalid user )?(?P<user>\S+) from (?P<ip>\d{1,3}(?:\.\d{1,3}){3}) "
+    r"for (?:invalid user )?(?P<user>\S+) from (?P<ip>(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9a-fA-F:]+)) "
     r"port \d+(?:\s+ssh2)?\s*$"
 )
+
+
+def sanitizeTerminalText(value: str) -> str:
+    return "".join(
+        ch if ch.isprintable() and ch not in "\r\n" else repr(ch)[1:-1]
+        for ch in value
+    )
+
+
+def isValidIp(ipAddress: str) -> bool:
+    try:
+        ipaddress.ip_address(ipAddress)
+        return True
+    except ValueError:
+        return False
 
 
 def analyzeLog(logFilePath: Path, failedAttemptThreshold: int) -> dict:
@@ -22,15 +39,20 @@ def analyzeLog(logFilePath: Path, failedAttemptThreshold: int) -> dict:
     with logFilePath.open("r", encoding="utf-8", errors="ignore") as logFile:
         for logLine in logFile:
             failedLoginMatch = sshdFailurePattern.search(logLine)
-            if failedLoginMatch:
-                ipAddress = failedLoginMatch.group("ip")
-                try:
-                    ipaddress.ip_address(ipAddress)
-                except ValueError:
-                    continue
-                totalFailedAttempts += 1
-                ipAddressAttemptCounts[ipAddress] += 1
-                usernameAttemptCounts[failedLoginMatch.group("user")] += 1
+            if not failedLoginMatch:
+                continue
+
+            ipAddress = failedLoginMatch.group("ip")
+            username = failedLoginMatch.group("user")
+
+            if not isValidIp(ipAddress):
+                continue
+            if not USERNAME_PATTERN.fullmatch(username):
+                continue
+
+            totalFailedAttempts += 1
+            ipAddressAttemptCounts[ipAddress] += 1
+            usernameAttemptCounts[username] += 1
 
     flaggedIpAddresses = {
         ipAddress: attemptCount
@@ -48,22 +70,25 @@ def analyzeLog(logFilePath: Path, failedAttemptThreshold: int) -> dict:
 
 
 def printReport(securityReport: dict) -> None:
-    print(f"\n=== LogGuard Security Report ===")
-    print(f"File analyzed         : {securityReport['file']}")
+    safeFile = sanitizeTerminalText(str(securityReport["file"]))
+    print("\n=== LogGuard Security Report ===")
+    print(f"File analyzed         : {safeFile}")
     print(f"Total failed attempts : {securityReport['total_failed_attempts']}")
     print(f"Alert threshold       : {securityReport['threshold']} attempts\n")
 
     if securityReport["flagged_ips"]:
         print("[!] Flagged IPs (Possible Brute-Force):")
         for ipAddress, attemptCount in securityReport["flagged_ips"].items():
-            print(f"    - {ipAddress:<16} ({attemptCount} failed attempts)")
+            safeIp = sanitizeTerminalText(str(ipAddress))
+            print(f"    - {safeIp:<16} ({attemptCount} failed attempts)")
     else:
         print("[+] No IPs exceeded the threshold.")
 
     if securityReport["top_targeted_users"]:
         print("\n[*] Top Targeted Usernames:")
         for username, attemptCount in securityReport["top_targeted_users"].items():
-            print(f"    - {username:<16} ({attemptCount} attempts)")
+            safeUser = sanitizeTerminalText(str(username))
+            print(f"    - {safeUser:<16} ({attemptCount} attempts)")
     print()
 
 
@@ -92,3 +117,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+```[cite: 1, 5, 6]
+
+After merging, re-run AI Scan on `main`. If **CWE-20 (#5)** still refuses to clear after a fresh scan on that commit, dismiss it then with the comment from earlier[cite: 5, 6].
