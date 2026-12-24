@@ -117,6 +117,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-```[cite: 1, 5, 6]
-
-After merging, re-run AI Scan on `main`. If **CWE-20 (#5)** still refuses to clear after a fresh scan on that commit, dismiss it then with the comment from earlier[cite: 5, 6].
