@@ -9,7 +9,8 @@ from pathlib import Path
 
 sshdFailurePattern = re.compile(
     r"\bsshd(?:\[\d+\])?:\s+Failed (?:password|keyboard-interactive(?:/pam)?) "
-    r"for (?:invalid user )?(?P<user>\S+) from (?P<ip>\d{1,3}(?:\.\d{1,3}){3})"
+    r"for (?:invalid user )?(?P<user>\S+) from (?P<ip>\d{1,3}(?:\.\d{1,3}){3}) "
+    r"port \d+(?:\s+ssh2)?\s*$"
 )
 
 
