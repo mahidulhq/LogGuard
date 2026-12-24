@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 
 import argparse
+import ipaddress
 import json
 import re
 from collections import Counter
 from pathlib import Path
 
-failedSshPattern = re.compile(
-    r"Failed (?:password|keyboard-interactive(?:/pam)?) for (?:invalid user )?(?P<user>\S+) from (?P<ip>\d{1,3}(?:\.\d{1,3}){3})"
+sshdFailurePattern = re.compile(
+    r"\bsshd(?:\[\d+\])?:\s+Failed (?:password|keyboard-interactive(?:/pam)?) "
+    r"for (?:invalid user )?(?P<user>\S+) from (?P<ip>\d{1,3}(?:\.\d{1,3}){3})"
 )
 
 
@@ -18,10 +20,15 @@ def analyzeLog(logFilePath: Path, failedAttemptThreshold: int) -> dict:
 
     with logFilePath.open("r", encoding="utf-8", errors="ignore") as logFile:
         for logLine in logFile:
-            failedLoginMatch = failedSshPattern.search(logLine)
+            failedLoginMatch = sshdFailurePattern.search(logLine)
             if failedLoginMatch:
+                ipAddress = failedLoginMatch.group("ip")
+                try:
+                    ipaddress.ip_address(ipAddress)
+                except ValueError:
+                    continue
                 totalFailedAttempts += 1
-                ipAddressAttemptCounts[failedLoginMatch.group("ip")] += 1
+                ipAddressAttemptCounts[ipAddress] += 1
                 usernameAttemptCounts[failedLoginMatch.group("user")] += 1
 
     flaggedIpAddresses = {
